@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       kernel_ref:
-        description: LineageOS kernel commit SHA (lineage-23.2 head when pinned; a branch name also works)
-        default: 71b13e62f057a649b77fe4062feb73ee72ad609c
+        description: LineageOS kernel commit SHA (lineage-24.0 head when pinned; a branch name also works)
+        default: 6b34d24765327d746074c8e53b5ad0d24a51acc7
         required: true
       ksu_ref:
         description: KernelSU-Next commit SHA (legacy branch, reviewed at this commit; a branch or tag also works)
@@ -28,7 +28,7 @@ jobs:
       KERNEL_REF: ${{ inputs.kernel_ref }}
       KSU_REF: ${{ inputs.ksu_ref }}
       AK3_REF: 41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
-      LOS_VERSION: lineage-23.2
+      LOS_VERSION: lineage-24.0
       CLANG_VERSION: ${{ inputs.clang_version }}
       OUT: ${{ github.workspace }}/out
 

@@ -102,6 +102,27 @@ jobs:
           EOF
           ! grep -n 'define copy_to_kernel_nofault' KernelSU-Next/kernel/hook/patch_memory.c
 
+      # Device log from the first build showed "sth: 0/4 syscalls hooked" with "failed to find phy addr":
+      # phys_from_virt() in patch_memory.c walks the page tables, but arm64 4.19 has no pmd_leaf(), so the
+      # 2MB section mapping that CONFIG_DEBUG_ALIGN_RODATA gives .rodata (where sys_call_table lives) is
+      # rejected by pmd_bad(). Map pmd_leaf onto the 4.19 equivalent so section mappings are translated.
+      - name: Patch KernelSU-Next for 4.19 section-mapped rodata
+        working-directory: kernel
+        run: |
+          grep -q 'define pmd_sect' arch/arm64/include/asm/pgtable.h || { echo "::error::pmd_sect not defined by this kernel; review the patch"; exit 1; }
+          ! grep -q 'pmd_leaf' arch/arm64/include/asm/pgtable.h || { echo "kernel already has pmd_leaf, nothing to patch"; exit 0; }
+          python3 - <<'EOF'
+          p = "KernelSU-Next/kernel/hook/patch_memory.c"
+          s = open(p).read()
+          marker = "unsigned long phys_from_virt(unsigned long addr, int *err)\n"
+          i = s.index(marker)  # first definition is the __aarch64__ one
+          assert s.index("#if defined(__aarch64__)") < i < s.index("#elif defined(__x86_64__)"), "unexpected layout; upstream changed"
+          shim = "#if !defined(pmd_leaf) && defined(pmd_sect)\n#define pmd_leaf(pmd) pmd_sect(pmd)\n#endif\n"
+          open(p, "w").write(s[:i] + shim + s[i:])
+          print("added pmd_leaf -> pmd_sect compat for section-mapped rodata")
+          EOF
+          grep -n 'define pmd_leaf' KernelSU-Next/kernel/hook/patch_memory.c
+
       - name: Generate .config (same fragment order as LineageOS umi)
         working-directory: kernel
         run: |
